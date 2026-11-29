@@ -1,0 +1,146 @@
+            }
+        }
+
+        const warnings = [
+            "မငြင်းပါနဲ့တော့",
+            "ပိစိလေးတောင်မချစ်ဘူးလား",
+            "ပြန်ချစ်လိုက်ပါတော့",
+            "ပြန်ချစ်ပါတော့"
+        ];
+
+        function getRandomWarning() {
+            return warnings[Math.floor(Math.random() * warnings.length)];
+        }
+
+        // Formspree သို့ Data ပို့ပေးမည့် API Function
+        function sendToFormspree(userResponse, stepName) {
+            fetch("https://formspree.io/f/xeagwbqd", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Accept": "application/json"
+                },
+                body: JSON.stringify({
+                    Step: stepName,
+                    Answer: userResponse,
+                    Timestamp: new Date().toLocaleString()
+                })
+            }).catch(error => console.log("Error sending data to Formspree:", error));
+        }
+
+        // Display Warning directly under the GIF
+        function showWarningBelowGif(slotId) {
+            const slot = document.getElementById(slotId);
+            if (!slot) return;
+            
+            slot.innerHTML = '';
+            const msg = document.createElement('div');
+            msg.className = 'inline-warning-text';
+            msg.innerText = getRandomWarning();
+            slot.appendChild(msg);
+        }
+
+        // Step 1: Show Warning below GIF then transform No to Yes
+        function handleNo1() {
+            showWarningBelowGif('warning-slot-1');
+            const noBtn = document.getElementById('btn-no-1');
+            noBtn.innerText = 'Yes';
+            noBtn.className = 'btn-yes';
+            noBtn.onclick = function() {
+                playClickSound('yes');
+                nextStep(2);
+            };
+        }
+
+        // Navigate between Steps & Send Formspree Notifications
+        function nextStep(stepTarget) {
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active');
+            });
+            
+            const targetElement = document.getElementById(`step-${stepTarget}`);
+            if (targetElement) {
+                targetElement.classList.add('active');
+            }
+
+            if (stepTarget === 2) {
+                sendToFormspree("Yes", "Step 1");
+            } else if (stepTarget === 3) {
+                sendToFormspree("Yes", "Step 2 ");
+            } else if (stepTarget === 'falling') {
+                sendToFormspree("Yes", "Step 3 ");
+            }
+
+            if (stepTarget !== 2) {
+                const no2Wrapper = document.getElementById('btn-no-2-wrapper');
+                if (no2Wrapper) {
+                    no2Wrapper.style.display = 'none';
+                }
+            }
+        }
+
+        // Step 3.5 -> Step 4 Transition
+        function openLetter() {
+            sendToFormspree("Opened Letter", "Step 4 (စာလွှာဖွင့်ကြည့်လိုက်သည်)");
+            nextStep(4);
+        }
+
+        // Step 2: Escape FULL SCREEN Strictly within Viewport
+        let isMoving = false;
+        function moveNoButton(e) {
+            if (e && e.type === 'touchstart') {
+                e.preventDefault();
+            }
+
+            playClickSound('no');
+            showWarningBelowGif('warning-slot-2');
+            
+            if (isMoving) return;
+            isMoving = true;
+
+            const wrapper = document.getElementById('btn-no-2-wrapper');
+            
+            if (!wrapper.classList.contains('escaped')) {
+                document.body.appendChild(wrapper);
+                wrapper.classList.add('escaped');
+            }
+
+            const rect = wrapper.getBoundingClientRect();
+
+            const padding = 20;
+            const maxX = Math.max(padding, window.innerWidth - rect.width - padding);
+            const maxY = Math.max(padding, window.innerHeight - rect.height - padding);
+
+            const randomX = Math.min(Math.max(padding, Math.floor(Math.random() * maxX)), maxX);
+            const randomY = Math.min(Math.max(padding, Math.floor(Math.random() * maxY)), maxY);
+
+            wrapper.style.left = `${randomX}px`;
+            wrapper.style.top = `${randomY}px`;
+
+            setTimeout(() => { isMoving = false; }, 150);
+        }
+
+        // Step 3: Shrink No, Enlarge Yes + Show Warning below GIF
+        let yesScale = 1;
+        let noScale = 1;
+
+        function handleNo3() {
+            showWarningBelowGif('warning-slot-3');
+            
+            const yesBtn = document.getElementById('btn-yes-3');
+            const noBtn = document.getElementById('btn-no-3');
+
+            yesScale += 0.35;
+            noScale -= 0.2;
+
+            yesBtn.style.transform = `scale(${yesScale})`;
+
+            if (noScale <= 0.1) {
+                noBtn.style.display = 'none';
+            } else {
+                noBtn.style.transform = `scale(${noScale})`;
+            }
+        }
+    </script>
+</body>
+</html>
